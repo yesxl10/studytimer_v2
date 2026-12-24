@@ -8,15 +8,59 @@
 <section><div class="line"><h2>공부 기록</h2><input type="date" aria-label="조회 날짜" id="date"><button id="back">오늘</button></div><div class="line"><small id="label"></small><b id="sum"></b></div><div id="track"></div><div class="line axis"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div><details><summary>과목별 합계와 시간대 보기</summary><div id="log"></div></details>
 <div class="line"><select id="period" aria-label="집계 기간"><option>주간</option><option>월간</option></select><b id="total"></b></div><div id="bars"></div><div class="line axis" id="ticks"></div></section>
 <section><details><summary>과목 이름과 색상 관리</summary><div id="editor"></div><button id="add">＋ 과목 추가</button></details>
-<details><summary>기록 백업 및 복원</summary><button id="download">백업 저장</button> <button id="restore">백업 불러오기</button><input hidden type="file" id="file" accept=".json"></details></section>
+<details><summary>기록 백업 및 복원</summary><button id="download">백업 저장</button> <button id="undoLocal">이전 저장본 복원</button> <button id="restore">백업 불러오기</button><input hidden type="file" id="file" accept=".json"></details></section>
 </main>
 <dialog id="box"><form id="form"><label id="question" for="value"></label><input id="value"><div class="line"><button type="button" id="cancel">취소</button><button>확인</button></div></form></dialog>
 <script>
 const $=id=>document.getElementById(id),key='studytimer.v1',D=86400000,Z=32400000,day=t=>Math.floor((t+Z)/D),iso=d=>new Date(d*D).toISOString().slice(0,10),fmt=t=>[Math.floor(t/3600000),Math.floor(t/60000)%60,Math.floor(t/1000)%60].map(n=>String(n).padStart(2,'0')).join(':'),el=(tag,txt='')=>{let a=document.createElement(tag);a.textContent=txt;return a},colors=['#86baff','#bb9bff','#84ddb0','#ffb478','#ff8f9d','#f5d678','#70d7db','#ffa5dc'];
 let s={goal:360,sub:['수학','물리','화학','지구과학','국어','영어'].map((n,i)=>({n,c:colors[i]})),rows:[],active:null,paused:null},picked=null,stamp='';
-function warn(){$('warning').textContent='이 화면에서는 기록 저장이 제한돼요. Safari에서 열어 사용하세요.'}
-try{let v=localStorage.getItem(key);if(v)s=JSON.parse(v);localStorage.setItem(key,JSON.stringify(s))}catch{warn()}
-function save(){try{localStorage.setItem(key,JSON.stringify(s))}catch{warn()}stamp='';draw()}
+function protectedStore(id,valid){
+ const historyKey=id+'.previous',notice=document.getElementById('warning')
+ let last,blocked=false
+ function warn(text){notice.textContent=text}
+ function decode(raw){if(raw===null)return null;let x=JSON.parse(raw);if(!valid(x))throw Error();return x}
+ function read(){
+  try{
+   last=localStorage.getItem(id)
+   let current=decode(last)
+   if(current)return current
+   const fallback=decode(localStorage.getItem(historyKey))
+   if(fallback){warn('최근 저장본이 없어 이 기기의 이전 저장본을 열었어. 파일로 백업해 줘.');return fallback}
+   if(window.self!==window.top)warn('저장된 기록이 보이지 않아. 노션 안의 기록은 앱을 닫으면 사라질 수 있어.')
+  }catch{
+   blocked=true;warn('저장소를 읽지 못해 덮어쓰기를 차단했어. 변경 내용은 파일로 백업해 줘.')
+   try{return decode(localStorage.getItem(historyKey))}catch{}
+  }
+  return null
+ }
+ function write(x){
+  if(blocked)return false
+  try{
+   const before=localStorage.getItem(id)
+   if(before!==last){warn('다른 창에서 기록이 바뀌어 저장을 멈췄어. 현재 내용을 파일로 백업한 뒤 다시 열어 줘.');return false}
+   const next=JSON.stringify(x)
+   if(next===last)return true
+   if(before!==null){decode(before);localStorage.setItem(historyKey,before)}
+   localStorage.setItem(id,next)
+   if(localStorage.getItem(id)!==next)throw Error()
+   last=next
+   warn(window.self!==window.top?'이 기기에만 저장됨 · 중요한 기록은 파일로 백업해 줘.':'')
+   return true
+  }catch{warn('저장 실패 · 화면을 닫기 전에 파일로 백업해 줘.');return false}
+ }
+ function previous(){
+  try{
+   let value=decode(localStorage.getItem(historyKey))
+   if(value)return value
+  }catch{}
+  warn('이 기기에서 이전 저장본을 찾지 못했어.')
+  return null
+ }
+ return {read,write,previous,accept(raw){const x=decode(raw);if(x)last=raw;return x}}
+}
+const vault=protectedStore(key,x=>Array.isArray(x?.rows)&&Array.isArray(x?.sub)&&Number.isFinite(x.goal))
+s=vault.read()||s
+function save(){vault.write(s);stamp='';draw()}
 function ask(q,v,fn){$('question').textContent=q;$('value').hidden=v===null;$('value').value=v??'';$('form').onsubmit=e=>{e.preventDefault();$('box').close();fn($('value').value.trim())};$('box').showModal()}
 $('cancel').onclick=()=>$('box').close();
 $('goal').onclick=()=>ask('하루 목표를 분으로 입력해 줘. 6시간은 360분이야.',s.goal,v=>{if(Number.isInteger(+v)&&v>0&&v<=1440){s.goal=+v;save()}else ask('1부터 1440 사이 정수를 입력해 줘.',null,()=> $('goal').click())})
@@ -42,5 +86,9 @@ values.forEach((v,j)=>{let b=el('button'),k=first+j;b.title=iso(k)+' '+fmt(v);b.
 $('date').onchange=e=>{let k=Date.parse(e.target.value)/D;picked=Number.isInteger(k)&&k<=day(Date.now())?k:null;stamp='';draw()};$('back').onclick=()=>{picked=null;stamp='';draw()};$('period').onchange=draw;
 $('download').onclick=()=>{let a=el('a'),copy=JSON.parse(JSON.stringify(s));if(copy.active){copy.rows.push([copy.active[0],Date.now(),copy.active[1]]);copy.active=null}a.href=URL.createObjectURL(new Blob([JSON.stringify(copy)],{type:'application/json'}));a.download='study-'+iso(day(Date.now()))+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)};
 $('restore').onclick=()=>$('file').click();$('file').onchange=async e=>{try{let v=JSON.parse(await e.target.files[0].text()),last=0;if(!Number.isInteger(v.goal)||v.goal<1||v.goal>1440||!Array.isArray(v.sub)||!v.sub.every(o=>typeof o.n==='string'&&/^#[0-9a-f]{6}$/i.test(o.c))||!Array.isArray(v.rows)||v.active||!v.rows.every(([a,b,i])=>Number.isSafeInteger(a)&&Number.isSafeInteger(b)&&a>=last&&b>=a&&b<=Date.now()&&Number.isInteger(i)&&v.sub[i]&&(last=b)))throw Error();ask('현재 기록 전체를 이 백업으로 교체할까?',null,()=>{s={...v,active:null,paused:null};build();save()})}catch{ask('올바른 공부 기록 백업을 선택해 줘.',null,()=>{})}e.target.value=''};
-window.onstorage=e=>{if(e.key===key&&e.newValue){s=JSON.parse(e.newValue);stamp='';build();draw()}};build();draw();setInterval(draw,500)
+$('undoLocal').onclick=()=>{
+ const prev=vault.previous()
+ if(prev)ask('이 기기의 이전 저장본으로 돌아갈까? 공부 기록 '+prev.rows.length+'개, 과목 '+prev.sub.length+'개가 있어. 진행 중이던 타이머는 정지돼.',null,()=>{s={...prev,active:null,paused:null};build();save()})
+}
+window.onstorage=e=>{if(e.key===key&&e.newValue){try{s=vault.accept(e.newValue)}catch{return}stamp='';build();draw()}};build();draw();setInterval(draw,500)
 </script></html>
