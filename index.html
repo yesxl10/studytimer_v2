@@ -1,8 +1,24 @@
 <!doctype html><html lang=ko><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>studytimer</title>
 <style>
 *{box-sizing:border-box}body{color-scheme:dark;margin:0;background:#191919;color:#fafafa;font:16px system-ui,sans-serif;font-variant-numeric:tabular-nums}main{max-width:950px;margin:auto;padding:16px}header,.line{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}h1,h2{font-size:18px;margin:10px 0}small,footer,#state{color:#bbbec8;font-size:14px}button,input,select{border:none;font:inherit;background:#303033;color:inherit;border-radius:12px;padding:11px;max-width:100%;min-height:44px}button{cursor:pointer}button:hover{background:#414145}button:disabled{opacity:.45}section{margin:16px 0;background:#222224;border-radius:22px;padding:18px}.grid{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:24px}.dial{width:min(100%,340px);margin:auto;position:relative;aspect-ratio:1;display:grid;place-items:center;text-align:center;container-type:inline-size}canvas{position:absolute;inset:0;width:100%;height:100%}strong{display:block;font-size:16cqw;letter-spacing:-.055em;font-weight:530;margin:6px 0}#state{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;max-width:68cqw}#pct{color:#d8d6fc}#actions{justify-content:center;margin-top:16px}#pause{background:#e2dcff;color:#242035;min-width:45%}#subjects button{display:flex;width:100%;justify-content:space-between;margin:6px 0;padding:12px 15px;gap:8px}#subjects .on{box-shadow:inset 0 0 0 1px var(--c);background:color-mix(in srgb,var(--c) 13%,#222224)}i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:9px}#subjects span{overflow-wrap:anywhere;text-align:left}#subjects b{font-weight:450}#track{height:24px;border-radius:6px;background:repeating-linear-gradient(90deg,#39393d 0 calc(100% / 24 - 1px),transparent 0 calc(100% / 24));position:relative;overflow:hidden;margin-top:14px}#track div{position:absolute;height:100%}#bars{display:flex;gap:3px;align-items:end;height:115px;margin-top:18px}#bars button{flex:1;padding:0;border-radius:4px 4px 0 0;min-height:4px;min-width:0;background:#b4a8ff}#bars .sel{background:#93e4c8}.axis{font-size:13px;color:#c6c5cf;margin:6px 0}summary{cursor:pointer;padding:12px 0}#editor .line{margin-bottom:10px}#editor input[type=text]{min-width:65px;width:42%;flex:1}#editor input[type=color]{padding:4px}footer{line-height:1.7}#warning{color:#ffbb90}#log{max-height:235px;overflow:auto}#log div{padding:7px 0;font-size:14px}#log button{font-size:14px}dialog{border:none;border-radius:20px;background:#28282d;color:white;max-width:90%}dialog::backdrop{background:#0009}dialog input{margin:12px 0;width:100%}@media(max-width:680px){.grid{grid-template-columns:1fr;gap:16px}main{padding:10px}section{padding:14px}.dial{max-width:294px}}
+</style><style>
+.syncLine{text-align:right;margin:0;line-height:1}
+#syncOpen{font-size:12px;padding:5px 8px;background:transparent;color:#aacbfc}
+#syncOpen[data-state=ok]{color:#93dfbf}#syncOpen[data-state=error]{color:#ffba97}
+#syncPanel{box-sizing:border-box;width:min(360px,94vw);max-height:90dvh;overflow:auto;border:1px solid #414145;border-radius:18px;padding:18px;background:#222225;color:#f5f5f6;text-align:left;font:15px system-ui,sans-serif}
+#syncPanel [hidden]{display:none!important}
+#syncPanel button{width:100%;margin-top:7px;padding:11px;background:#39393e;border:none;border-radius:10px;color:#eee;font:600 14px system-ui;cursor:pointer}
+#syncPanel button:disabled{opacity:.5}
+#syncPanel .syncPrimary,#syncPanel #takeRemote{background:#a4ceff;color:#131923}
+#syncPanel input{width:100%;box-sizing:border-box;display:block;margin:5px 0 12px;border:1px solid #47474b;border-radius:9px;padding:10px;background:#19191b;color:white;font-size:16px}
+#syncPanel p,#syncPanel label,#syncInfo,#syncMsg{display:block;font-size:13px;line-height:1.5;color:#c7c7cc;overflow-wrap:anywhere;white-space:pre-line}
+#syncPanel .syncTop{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+#syncPanel #syncClose{width:auto;margin:0;background:transparent;padding:6px}
+#syncPanel #syncMsg{color:#ffc79e;margin-top:10px}
+#syncPanel #syncInfo{margin:10px 0}
 </style>
-<main><header><h1>studytimer</h1><small id="today"></small><button id="goal"></button></header><div id="warning"></div>
+<main><header><h1>studytimer</h1><small id="today"></small><button id="goal"></button></header><div class="syncLine"><button type="button" id="syncOpen">☁ 클라우드 로그인</button></div>
+<div id="warning"></div>
 <section class="grid"><div><div class="dial"><canvas width="900" height="900"></canvas><div><span id="state"></span><strong id="clock">00:00:00</strong><span id="pct"></span></div></div><div id="actions" class="line"><button id="pause">일시정지</button><button id="end">종료</button></div></div>
 <div><div class="line"><h2>과목별 시간</h2></div><div id="subjects"></div></div></section>
 <section><div class="line"><h2>공부 기록</h2><input type="date" aria-label="조회 날짜" id="date"><button id="back">오늘</button></div><div class="line"><small id="label"></small><b id="sum"></b></div><div id="track"></div><div class="line axis"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div><details><summary>과목별 합계와 시간대 보기</summary><div id="log"></div></details>
@@ -11,6 +27,28 @@
 <details><summary>기록 백업 및 복원</summary><button id="download">백업 저장</button> <button id="undoLocal">이전 저장본 복원</button> <button id="restore">백업 불러오기</button><input hidden type="file" id="file" accept=".json"></details></section>
 </main>
 <dialog id="box"><form id="form"><label id="question" for="value"></label><input id="value"><div class="line"><button type="button" id="cancel">취소</button><button>확인</button></div></form></dialog>
+<dialog id="syncPanel">
+<div class="syncTop"><strong>클라우드 저장</strong><button type="button" id="syncClose" aria-label="클라우드 창 닫기">✕</button></div>
+<div id="syncInfo"></div>
+<form id="syncForm">
+<label>이메일<input id="syncEmail" type="email" required autocomplete="username"></label>
+<label>위젯 전용 비밀번호<input id="syncPw" type="password" required minlength="8" autocomplete="current-password"></label>
+<button type="submit" class="syncPrimary">로그인</button>
+<button id="syncJoin" type="button">처음 사용 · 계정 만들기</button>
+<p>처음엔 Supabase에 등록한 이메일과 새 비밀번호를 사용해 줘. 가입 확인 메일의 링크를 누른 뒤 여기에서 로그인하면 돼.</p>
+</form>
+<div id="syncActions" hidden>
+<button type="button" id="syncRetry">지금 동기화</button>
+<button type="button" id="syncPrevious" hidden>이전 클라우드 저장본 복원</button>
+<button type="button" id="syncExit">로그아웃</button>
+<p>로그아웃해도 이 기기의 기록은 남아. 개인 기기에서만 사용해 줘.</p>
+</div>
+<div id="syncChoice" hidden>
+<button type="button" id="takeRemote">클라우드 기록 불러오기</button>
+<button type="button" id="takeLocal">이 기기의 기록으로 저장</button>
+</div>
+<div id="syncMsg" role="status"></div>
+</dialog>
 <script>
 const $=id=>document.getElementById(id),key='studytimer.v1',D=86400000,Z=32400000,day=t=>Math.floor((t+Z)/D),iso=d=>new Date(d*D).toISOString().slice(0,10),fmt=t=>[Math.floor(t/3600000),Math.floor(t/60000)%60,Math.floor(t/1000)%60].map(n=>String(n).padStart(2,'0')).join(':'),el=(tag,txt='')=>{let a=document.createElement(tag);a.textContent=txt;return a},colors=['#86baff','#bb9bff','#84ddb0','#ffb478','#ff8f9d','#f5d678','#70d7db','#ffa5dc'];
 let s={goal:360,sub:['수학','물리','화학','지구과학','국어','영어'].map((n,i)=>({n,c:colors[i]})),rows:[],active:null,paused:null},picked=null,stamp='';
@@ -60,7 +98,7 @@ function protectedStore(id,valid){
 }
 const vault=protectedStore(key,x=>Array.isArray(x?.rows)&&Array.isArray(x?.sub)&&Number.isFinite(x.goal))
 s=vault.read()||s
-function save(){vault.write(s);stamp='';draw()}
+function save(){vault.write(s);notifyCloud();stamp='';draw()}
 function ask(q,v,fn){$('question').textContent=q;$('value').hidden=v===null;$('value').value=v??'';$('form').onsubmit=e=>{e.preventDefault();$('box').close();fn($('value').value.trim())};$('box').showModal()}
 $('cancel').onclick=()=>$('box').close();
 $('goal').onclick=()=>ask('하루 목표를 분으로 입력해 줘. 6시간은 360분이야.',s.goal,v=>{if(Number.isInteger(+v)&&v>0&&v<=1440){s.goal=+v;save()}else ask('1부터 1440 사이 정수를 입력해 줘.',null,()=> $('goal').click())})
@@ -91,4 +129,162 @@ $('undoLocal').onclick=()=>{
  if(prev)ask('이 기기의 이전 저장본으로 돌아갈까? 공부 기록 '+prev.rows.length+'개, 과목 '+prev.sub.length+'개가 있어. 진행 중이던 타이머는 정지돼.',null,()=>{s={...prev,active:null,paused:null};build();save()})
 }
 window.onstorage=e=>{if(e.key===key&&e.newValue){try{s=vault.accept(e.newValue)}catch{return}stamp='';build();draw()}};build();draw();setInterval(draw,500)
+
+function storageMissing(){try{localStorage.getItem('study.login.v1');return false}catch{return true}}
+function storedLocally(k){try{return !!(localStorage.getItem(k)||localStorage.getItem(k+'.previous'))}catch{return false}}
+function enableStudyCloud(kind,current,apply,describe,hasLocal){
+ const url='https://oycnnqsaiiskjgczuzkg.supabase.co',apiKey='sb_publishable_v3Ao2uBRPk0Tu_fCGiYWRw_vE37weKh'
+ const by=id=>document.getElementById(id),btn=by('syncOpen'),panel=by('syncPanel'),form=by('syncForm'),msg=by('syncMsg')
+ const sessionKey='study.login.v1',metaKey='study.sync.'+kind
+ const get=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}}
+ const put=(k,x)=>{try{if(x)localStorage.setItem(k,JSON.stringify(x));else localStorage.removeItem(k);return true}catch{return false}}
+ let auth=get(sessionKey),meta=get(metaKey),remote=null,conflict=false,busy=false,dirty=false,pending=false,local=hasLocal,epoch=0,version=0,scheduled=false
+ const canonical=x=>JSON.stringify(x,(_,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v)
+ const fingerprint=async x=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(canonical(x)))),v=>v.toString(16).padStart(2,'0')).join('')
+ const state=(t,mode='')=>{btn.textContent='☁ '+t;btn.dataset.state=mode}
+ function view(){
+  form.hidden=!!auth;by('syncActions').hidden=!auth;by('syncChoice').hidden=!conflict
+  by('syncPrevious').hidden=!remote?.previous||conflict
+  by('syncRetry').disabled=busy;by('syncExit').disabled=busy
+  by('syncInfo').textContent=auth?auth.email+'\n이 기기 · '+describe(current())+(remote?'\n클라우드 · '+describe(remote.payload)+'\n'+new Date(remote.saved_at).toLocaleString('ko-KR'):''):'같은 계정으로 로그인하면 저장한 기록을 불러와.'
+ }
+ async function request(path,method='GET',body,token){
+  const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),14000)
+  try{
+   const headers={apikey:apiKey,'Content-Type':'application/json'}
+   if(token)headers.Authorization='Bearer '+token
+   if(method!=='GET'&&path.startsWith('/rest/'))headers.Prefer='return=representation'
+   const res=await fetch(url+path,{method,headers,body:body?JSON.stringify(body):undefined,signal:abort.signal,cache:'no-store',keepalive:!!body&&JSON.stringify(body).length<13000})
+   const x=await res.json().catch(()=>null)
+   if(!res.ok)throw Object.assign(Error(x?.code||'request'),{status:res.status})
+   return x
+  }finally{clearTimeout(timer)}
+ }
+ function install(x){
+  const a={id:x.user.id,email:x.user.email,access:x.access_token,refresh:x.refresh_token,until:Date.now()+x.expires_in*1000}
+  auth=a;put(sessionKey,a);form.reset();view()
+ }
+ async function token(){
+  if(auth.until>Date.now()+60000)return auth.access
+  const refresh=async()=>{
+   const a=get(sessionKey)
+   if(a&&a.id===auth.id&&a.until>Date.now()+60000){auth=a;return a.access}
+   const e=epoch,x=await request('/auth/v1/token?grant_type=refresh_token','POST',{refresh_token:auth.refresh})
+   if(e!==epoch)throw Error('changed')
+   install(x);return auth.access
+  }
+  return navigator.locks? navigator.locks.request('study.refresh',refresh):refresh()
+ }
+ function remember(row,hash){
+  remote=row;meta={id:auth.id,rev:row.revision,hash};put(metaKey,meta)
+ }
+ function showChoice(){
+  by("takeRemote").hidden=false;conflict=true;state('기록 선택 필요','error');msg.textContent='두 기록이 달라서 자동 저장을 멈췄어. 보관할 기록을 선택해 줘.';view()
+ }
+ function take(x){
+  if(!apply(JSON.parse(JSON.stringify(x))))throw Error('local')
+  local=true;dirty=false;version++
+ }
+ async function sync(force=false){
+  if(!auth||conflict)return
+  if(busy){pending=true;return}
+  busy=true;view()
+  const e=epoch,path='/rest/v1/study_widget_state',filter='?widget=eq.'+kind+'&user_id=eq.'+auth.id
+  if(!remote||dirty)state('동기화 중')
+  try{
+   const access=await token()
+   if(e!==epoch)return
+   let row=remote
+   if(!force){
+    const rows=await request(path+filter+'&select=revision,payload,previous,saved_at','GET',null,access)
+    if(e!==epoch)return
+    if(!Array.isArray(rows))throw Error('read')
+    row=rows[0]||null
+   }
+   const v=version,payload=JSON.parse(JSON.stringify(current())),hash=await fingerprint(payload)
+   if(e!==epoch||v!==version){pending=true;return}
+   const known=meta?.id===auth.id
+   if(row&&!force){
+    remote=row
+    if(canonical(row.payload)===canonical(payload)){remember(row,hash);dirty=false}
+    else if(!local||(!dirty&&known&&hash===meta.hash)){
+     if(document.querySelector('dialog[open]:not(#syncPanel)')){state('편집 후 동기화');return}
+     take(row.payload);remember(row,await fingerprint(current()))
+    }else if(!dirty||!known||row.revision!==meta.rev){showChoice();return}
+    else dirty=true
+   }else if(!row&&!force&&local&&!known){
+    remote=null;showChoice();by('takeRemote').hidden=true;msg.textContent='이 계정에는 아직 기록이 없어. 현재 기기의 기록으로 클라우드 저장을 시작할까?';return
+   }else if(!row&&known&&!force){
+    remote=null;state('클라우드 확인 필요','error');msg.textContent='이전 서버 기록을 찾지 못해 저장을 보류했어.';return
+   }else dirty=true
+   if(dirty){
+    const revision=crypto.randomUUID()
+    const body={revision,payload};if(!row)body.widget=kind
+    const result=await request(path+(row?filter+'&revision=eq.'+row.revision:''),row?'PATCH':'POST',body,access)
+    if(e!==epoch)return
+    if(!Array.isArray(result))throw Error('save');if(!result[0]||result[0].revision!==revision){pending=true;return}
+    remember(result[0],hash);dirty=version!==v;local=true
+   }
+   if(e===epoch&&!dirty){state('저장됨','ok');if(by('warning').textContent.includes('이 기기에만')||by('warning').textContent.includes('기록이 보이지'))by('warning').textContent='';msg.textContent='클라우드에 저장됐어.'}
+  }catch(err){
+   if(e!==epoch)return
+   if(err.status===409){remote=null;pending=true}
+   else if(err.status===401||err.message==='refresh_token_not_found'||err.message==='refresh_token_already_used'){
+    auth=null;put(sessionKey,null);remote=null;state('다시 로그인','error');msg.textContent='다시 로그인해 줘.'
+   }else{state('동기화 보류','error');msg.textContent=err.message==='local'?'기기 저장 공간을 확인해 줘. 클라우드 기록은 유지돼.':'연결을 확인하고 지금 동기화를 눌러 줘. 저장됨 표시 전에는 창을 닫지 마.'}
+  }finally{busy=false;view();if(pending){pending=false;setTimeout(()=>sync(),500)}}
+ }
+ async function login(join){
+  if(!form.reportValidity())return
+  const email=by('syncEmail').value.trim(),password=by('syncPw').value
+  msg.textContent='연결 중…'
+  form.querySelectorAll('button').forEach(b=>b.disabled=true)
+  try{
+   const x=await request(join?'/auth/v1/signup':'/auth/v1/token?grant_type=password','POST',{email,password})
+   if(!x?.access_token){msg.textContent='가입 확인 메일의 링크를 누른 후 여기에서 로그인해 줘. 이미 가입했다면 로그인해 줘.';return}
+   epoch++;install(x);remote=null;conflict=false;msg.textContent='기록 확인 중…';await sync()
+  }catch(err){
+   msg.textContent=err.status===429?'잠시 후 다시 시도해 줘.':err.message==='email_not_confirmed'?'이메일 인증을 먼저 완료해 줘.':join?'가입을 완료하지 못했어. Supabase 프로젝트에 등록된 이메일을 사용하거나 관리자 화면에서 계정을 만들어 줘.':'이메일, 위젯 비밀번호와 네트워크를 확인해 줘.'
+  }finally{by('syncPw').value='';form.querySelectorAll('button').forEach(b=>b.disabled=false)}
+ }
+ btn.onclick=()=>{by('syncPrevious').textContent='이전 클라우드 저장본 복원';view();panel.showModal()}
+ by('syncClose').onclick=()=>panel.close()
+ panel.onclose=()=>{by('syncPw').value=''}
+ form.onsubmit=ev=>{ev.preventDefault();login(false)}
+ by('syncJoin').onclick=()=>login(true)
+ by('syncRetry').onclick=()=>sync()
+ by('takeLocal').onclick=()=>{if(!busy&&auth){conflict=false;dirty=true;sync(true)}}
+ by('takeRemote').onclick=async()=>{
+  if(!remote||busy)return
+  try{take(remote.payload);remember(remote,await fingerprint(current()));conflict=false;sync()}catch{msg.textContent='기기 저장에 실패했어. 서버 기록은 유지돼.'}
+ }
+ by('syncPrevious').onclick=()=>{
+  if(busy||!remote?.previous)return
+  if(by('syncPrevious').textContent!=='확인 · 이전 기록으로 교체'){by('syncPrevious').textContent='확인 · 이전 기록으로 교체';msg.textContent=describe(remote.previous)+' · 다시 누르면 교체돼.';return}
+  by('syncPrevious').textContent='이전 클라우드 저장본 복원'
+  try{take(remote.previous);dirty=true;sync(true)}catch{msg.textContent='복원 실패 · 저장 공간을 확인해 줘.'}
+ }
+ by('syncExit').onclick=()=>{
+  if(busy)return
+  const old=auth;epoch++;auth=null;remote=null;conflict=false;put(sessionKey,null);state('클라우드 로그인');msg.textContent='';view()
+  request('/auth/v1/logout?scope=local','POST',null,old.access).catch(()=>{})
+ }
+ window.addEventListener('storage',ev=>{
+  if(ev.key===sessionKey){
+   const next=get(sessionKey)
+   if(next&&auth?.id===next.id){auth=next;return}
+   epoch++;auth=next;remote=null;conflict=false;meta=get(metaKey);view();if(auth)sync();else state('클라우드 로그인')
+  }
+ })
+ window.addEventListener('online',()=>sync())
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()})
+ setInterval(()=>{if(!document.hidden&&auth&&!busy)sync()},60000)
+ view();if(auth)sync()
+ return ()=>{local=true;dirty=true;version++;if(auth&&!conflict){state('저장 중');if(!scheduled){scheduled=true;queueMicrotask(()=>{scheduled=false;sync()})}}}
+}
+const notifyCloud=enableStudyCloud('timer',()=>s,x=>{
+ if(!Array.isArray(x?.sub)||!Array.isArray(x?.rows)||!Number.isFinite(x.goal))return false
+ if(!vault.write(x)&&!storageMissing())return false
+ s=x;stamp='';picked=null;build();draw();return true
+},x=>x.rows.length+'개 기록 · '+x.sub.filter(i=>!i.hide).length+'과목'+(x.active?' · 측정 중':''),storedLocally(key))
 </script></html>
